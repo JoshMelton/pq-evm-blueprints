@@ -1,0 +1,92 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EIP-8141 payer savings when execution and state gas fall together",
+  "claim": "Compare two successful processFrameTransaction calls for the same statically checked transaction, fork, block and transaction environments, fee inputs, base fees and precompiles. The environment standard gas limit equals the validated limit. Each runFrames call succeeds from its respective initial state, and the two final journal refund counters agree after toNat. Suppose the final receipt sums for execution and state fall by a and b gas respectively, allowing zero. Let room be the first settlement.gasUsed minus the first final state total and the calldata floor, using natural subtraction. Put k = min(a, room) + b. The first settlement.gasUsed minus the second lies between floor(4*k/5) and k inclusive.",
+  "novelty": "The comparison uses the two actual transaction outputs. A receipt identity recovers the payer charge from intrinsic execution, the final receipt sums and the loop journal, including the effect of refills. Holding the counter fixed still allows the applied refund to shrink because its cap depends on both dimensions. A state cut can shrink the refund by more than the entire execution cut, so billed execution can rise. The proof handles this case by bounding the rise with the new excess above the floor and bounding any fall with the old excess. The exact change law then gives a single interval in terms of the old excess and the two observable cuts. This extends fixed-consumption refund laws and fixed-total reclassification to joint decreases where gross gas and the cap both change. Once counter equality is established, a caller can bound savings from the old charge, the floor and the receipt totals without knowing the counter value or whether either cap binds.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/4415",
+      "relationship": "The comparison in this rejected proposal changes the execution and state split at fixed gross gas. Here two successful transactions supply the receipt totals and journal values. Both totals weakly decrease, so the one-fifth cap can change."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/914",
+      "relationship": "Shows how state consumption can subsidize the execution refund in a single settlement. The comparison measures the lost subsidy across two completed runs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/498",
+      "relationship": "Relates the refund counter to the payer gain at given consumption. Here consumption changes at a fixed counter."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5905",
+      "relationship": "Bounds realized state gas in one run including rollback. Here the final totals are compared across two outputs to bound the difference in payer gas."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2182",
+      "relationship": "Characterizes the short-calldata factory case with zero state charge. The two-run result permits positive state charges and nonzero refunds."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/5861",
+      "relationship": "The pinned refund law relates the block and payer charges at one settlement. The proof uses settleFrameGas_gasUsed_add_min."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/5870",
+      "relationship": "The receipt accounting argument supplies processFrameTransaction_executionGas, used to derive the payer formula for each run."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/6193",
+      "relationship": "Analyzes the floor and state subsidy in one settlement. The change law controls what happens when a reduction in total gas lowers the refund cap."
+    }
+  ],
+  "research_direction": "EthLib execution layer, EIP-8141 frame transaction settlement and final receipt accounting",
+  "provenance": {
+    "mode": "integration",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Transactions/FrameProcess.lean",
+        "title": "EthLib frame transaction processing",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Defines the execution loop, settlement and successful transaction outputs used in the statement.",
+        "priority_evidence": "The module is part of the EthLib revision pinned by the Blueprints v7 policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Transactions/FrameGasBound.lean",
+        "title": "EthLib frame gas bounds",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Supplies the existing block execution identity over final receipts.",
+        "priority_evidence": "The module is part of the EthLib revision pinned by the Blueprints v7 policy."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Execution/Proofs/Transactions/FrameRefund.lean",
+        "title": "EthLib frame refunds",
+        "authors": [
+          "EthLib contributors"
+        ],
+        "relationship": "Supplies the existing relationship between the payer charge, the block charge and the effective refund.",
+        "priority_evidence": "The module is part of the EthLib revision pinned by the Blueprints v7 policy."
+      }
+    ],
+    "discovery_basis": "A review of the pinned EthLib modules, relevant EthLib pull requests, Blueprints research records and open PR descriptions found related single-run bounds and fixed-total comparisons. The contribution is the Lean derivation for simultaneous cuts in two successful runs. The review cannot establish priority."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/eip8141-frame-gas-savings.json",
+    "reproduce": "Run pnp check research/submissions/eip8141-frame-gas-savings.json --lean with the pinned Blueprints v7 tools. For a standalone Lean module run pnp export-ethlib research/submissions/eip8141-frame-gas-savings.json FrameSavings.lean --module-system."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x64Fd8122a56C09a6219C515d9261817D31E97Dd6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "The contributor chose EIP-8141 and directed the EthLib integration and verification. Codex assisted with the comparison, Lean proofs, prior-art review, tests and write-up. The original work here is the derivation from receipt totals and the two-run savings proof. EthLib definitions and prior lemmas are imported under CC0-1.0. No credited proof bundles are imported."
+  },
+  "limitations": "The theorem is conditional on successful runs, an anchored standard gas limit, equal normalized refund counters and componentwise reductions in final receipt totals. It establishes a gas-unit bound. Reachability of a particular pair of runs, equivalence of program behavior, monetary savings and claims of a protocol defect are outside its scope."
+}
