@@ -1,0 +1,92 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "A minimum first-seat index for every attester-duty query from a fixed validator roster",
+  "claim": "Fix an arbitrary EthLib BeaconState, fork, preset, configuration, epoch and roster. Split the committee positions into any ordered list of chunks flattening to the original list. DutyIndex.rosterService constructs one first-seat map and one miss-or-error default, and proves the indexed implementation agrees with attesterDuties on every request drawn from the roster. This includes empty requests, repetition, arbitrary order, missing assignments, validation and the exact first error. No uniqueness, registry validity, permutation success or nonempty-chunk hypothesis is required.\n\nThe result proves the index stores at most the number of distinct roster keys. It also proves that no TreeMap of seats with a single absent-or-error default can store fewer keys while reproducing the same first-seat lookups on the roster. This lower bound concerns first-seat queries, which include the committee length and original position.",
+  "novelty": "Scan each position once, reusing a successful epoch shuffle and retaining the native fallback. The worker emits only roster entries, yet computes seat offsets before filtering. A fault clears later assignments and becomes the default, leaving earlier assignments in force. Left-priority merging with that default preserves exact behavior under arbitrary ordered chunking. A projection invariant moves roster filtering through both local scans and merges. Exact key membership then forces every retained entry into any agreeing first-seat table with a non-seat default.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3584",
+      "relationship": "Derives a closed form for one assignment given successful setup and the first hit in the shuffled array. Here workers materialize every first hit, merge across errors and reproduce the full list endpoint."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5101",
+      "relationship": "Recovers committee seats from successful API JSON responses and constructs aggregation bits. We implement the API itself with an independently built index, including unsuccessful outcomes."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6390",
+      "relationship": "Relates attester duties across heads with the same dependent root. Our query sharing is local to one fixed snapshot and needs no condition on any other head."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5715",
+      "relationship": "Characterizes successful full API responses. Here an explicit worker computation and sparse representation reproduce success and failure, including repeated requests."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5559",
+      "relationship": "Request append and count laws concern composition of answers. The partition here is of committee positions, with the complete request list still unknown when the index is built."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/1742",
+      "relationship": "Shares one shuffle within a single committee assignment. Our epoch computation shares across validators and requests and stores the first seat offset."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/7012",
+      "relationship": "Relates duty responses to active committee seats. The present result gives an explicit partitioned implementation with first-error masking."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/pull/2370",
+      "relationship": "Introduces Beacon API duty queries. We refine the existing attester endpoint and keep registry keys and error mapping unchanged."
+    }
+  ],
+  "research_direction": "Beacon API attester duties across forks including PQ. Reuse a single ordered epoch scan for every subrequest from one roster.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/BeaconApi/Duties.lean#L178-L215",
+        "title": "Beacon API validator lookup and attester duty responses",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The public specification of the endpoint, including request validation, first error, omitted assignments, slot and committee data.",
+        "priority_evidence": "Pinned EthLib commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/HonestValidator.lean#L155-L238",
+        "title": "Committee positions and native assignment search",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "The index implements the same search result for every validator. Both branches are needed because an unsuccessful shared shuffle still permits a valid empty committee.",
+        "priority_evidence": "Pinned EthLib commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Accessors.lean#L383-L430",
+        "title": "Committee reader and shared attester shuffle",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Use one common epoch shuffle when available and the native individual reader otherwise. The proof preserves the original arithmetic checks through these readers.",
+        "priority_evidence": "Pinned EthLib commit ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+      }
+    ],
+    "discovery_basis": "Searched current Blueprints submissions, open PRs and credited claims for attesterDuties, attesterShuffle, validator rosters, committee assignment and duty indexing, and looked up the corresponding upstream ethereum/EthLib PRs. Compared the pinned implementation and existing one-shuffle optimization."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/cl-epoch-duty-index.json",
+    "reproduce": "Run pnp check research/submissions/cl-epoch-duty-index.json --lean with the pinned pq-evm-blueprints Policy v7 environment on Lean 4.36.0. Check DutyIndex.rosterService."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x64Fd8122a56C09a6219C515d9261817D31E97Dd6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Implemented and proved the first-seat scan, shared-shuffle and fallback paths, ordered error merge, roster projection and minimum size in one artifact. Tested against the pinned Phase0 and PQ APIs and synthetic duplicate and fault patterns. No research artifact imports."
+  },
+  "limitations": "Reuse assumes the same configuration, beacon state and epoch. The roster can be expanded by rebuilding the table. Eager work may be wasteful for short or unsuccessful requests. The minimum counts stored seat entries, excluding the membership set and transient worker storage. The comparison class has one miss-or-error default and must agree on the first-seat interface. This does not give a lower bound on arbitrary service representations, a parallel runtime theorem, cross-head validity or a claim about serialized JSON."
+}
