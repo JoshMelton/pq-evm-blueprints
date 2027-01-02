@@ -1,0 +1,97 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "Index every EIP-8530 aggregator position directly in the newly computed committee window",
+  "claim": "For a successful PQ aggregation committee window transition within registry limits, let T be the fresh epoch's committee count and N its active count, with N*T below 2^64. At each draw position k below four, there are B=min(T,N-k*T) seats using truncated subtraction. The first j committees contain floor(j*B/T) such seats and the first h slots contain floor(h*B/S) for S slots per epoch. Rank r below B occurs at precisely row floor(((r+1)*T-1)/B). The returned window has min(N,4*T) assignments in that epoch. Two valid lookups agree on the validator exactly when they agree on position and rank.",
+  "novelty": "Draw positions have different timing duties. An application can divide the roster of a given position by rank without first scanning all committees or collecting a list of occupied positions. The proof obtains an exact rational slope for each position, including sparse or empty rosters, then inverts each jump. It connects those calculations to the actual returned validator arrays and proves uniqueness across the four rosters.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1363",
+      "relationship": "Studies a draw within a committee. Here the result inverts a rank in one position across the whole fresh epoch."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6187",
+      "relationship": "Partitions supplied beacon shuffles. Here the proof works with the validators in the returned aggregation window and gives position counts and a direct inverse."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/624",
+      "relationship": "Characterizes first members at capped balances. The present result covers all four draw positions with exact rank lookup."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3481",
+      "relationship": "Proves membership activity. The present statement addresses assigned positions and equality across returned rows."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/6703",
+      "relationship": "Studies surviving positions under timing budgets. The roster here is over assigned seats before any timing condition."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/2724",
+      "relationship": "Classifies epoch transition success and failure. This statement instead derives an index within a successful returned window."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/1231",
+      "relationship": "Studies slot deadlines and position-dependent staggering. These motivate enumerating all assignments at a fixed position."
+    }
+  ],
+  "research_direction": "IV-G. Prove an exact position-specific scheduler invariant of the consensus layer at PQ using the committee window produced by EthLib.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/AggregationCommittee.lean#L159",
+        "title": "Aggregation committee window transition",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Defines the state transformation whose returned fresh epoch is indexed.",
+        "priority_evidence": "EthLib implementation and proofs pinned at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/AggregationWindowContracts.lean#L578-L617",
+        "title": "Window contracts",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Supplies the new epoch and committee layout guarantees.",
+        "priority_evidence": "EthLib implementation and proofs pinned at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/AggregationCommittee.lean#L402-L477",
+        "title": "Aggregation committee draw facts",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Supplies output membership and distinctness within each draw.",
+        "priority_evidence": "EthLib implementation and proofs pinned at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/ffee2219818fbdc0d74e95989ac0fa97f3c796eb/EthLib/Consensus/Proofs/Accessors.lean#L1813-L1842",
+        "title": "Beacon partition contracts",
+        "authors": [
+          "ethereum/EthLib contributors"
+        ],
+        "relationship": "Supplies the partition bounds and committee separation used to distinguish rows.",
+        "priority_evidence": "EthLib implementation and proofs pinned at ffee2219818fbdc0d74e95989ac0fa97f3c796eb."
+      }
+    ],
+    "discovery_basis": "Checked the Blueprints evidence index, open titles, existing local submission texts, open GitHub PR bodies mentioning processAggregationCommitteeWindow or aggregator and position, and upstream EthLib issue and PR searches for aggregation committee or the transition name. This bounded comparison cannot exclude concurrent work."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/cl-aggregation-seat-inverse.json",
+    "reproduce": "Run pnp check research/submissions/cl-aggregation-seat-inverse.json --lean with the pinned pq-evm-blueprints Policy v7 environment on Lean 4.36.0. Check Roster.result."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x64Fd8122a56C09a6219C515d9261817D31E97Dd6",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Developed with Codex. Proved exact committee and slot prefixes, explicit rank inversion, total assignments, and cross-position validator uniqueness over the fresh epoch returned by EthLib. Tested small roster arithmetic and successful native transitions."
+  },
+  "limitations": "This theorem concerns the newly generated epoch only. It assumes a successful transition, RegistryWithinLimit and the stated product bound. It neither predicts broadcasts nor proves any validator will aggregate on time. No measured speedup, stable membership across epochs or fairness property is claimed."
+}
